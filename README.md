@@ -1,14 +1,42 @@
 # SkyWave SDR
 
+[![Firmware CI](https://github.com/olegantonov/skywave-sdr/actions/workflows/ci.yml/badge.svg)](https://github.com/olegantonov/skywave-sdr/actions/workflows/ci.yml)
+
 **Transceptor modular open source com ESP32-S3, OLED, PTT e acesso USB.**
-Projeto de Daniel Marques, com prioridade para baixo custo e montagem incremental.
+Projeto de Daniel Marques, com prioridade para baixo custo e montagem incremental,
+para radioamadores e desenvolvedores de hardware que queiram revisar o circuito,
+montar o rádio por partes ou continuar o firmware.
 
-![Modelo 3D SkyWave D1](hardware/d1/renders/assembly.png)
+> [!IMPORTANT]
+> **Protótipo de engenharia.** A revisão D1 (12/10/2026) reúne o projeto de hardware
+> e um firmware de interface. Nenhuma placa foi fabricada ou ensaiada, e o firmware
+> ainda não recebe nem transmite: com ele, o PTT leva ao estado `TX BLOQUEADO`.
 
-A revisão **D1** inclui circuitos, oito projetos KiCad, seleção de componentes,
-simulações, modelos STEP e gabinete paramétrico em STL. É um protótipo de engenharia:
-nenhuma placa foi fabricada ou ensaiada fisicamente. O firmware disponível ainda é
-de interface e mantém a transmissão bloqueada, pois drivers RF/DSP estão pendentes.
+![Render do modelo 3D SkyWave D1](hardware/d1/renders/assembly.png)
+
+*Render da montagem gerado a partir dos arquivos CAD da D1, sem protótipo físico.*
+A revisão inclui circuitos, oito projetos KiCad, seleção de componentes, simulações,
+modelos STEP e gabinete paramétrico em STL.
+
+## Estado atual
+
+| Parte | Situação | Onde conferir |
+|---|---|---|
+| Firmware de interface | Implementado: botões com debounce, seis perfis de banda, display OLED, console USB, watchdog e timeout de PTT de 30 s | [`main.cpp`](firmware/src/main.cpp), [`radio.h`](firmware/include/radio.h) |
+| Recepção e transmissão | Ausentes. Faltam drivers do codec, do Si5351 e dos DRA818, DSP SSB, AGC, calibração I/Q e sequência de T/R | [`firmware.json`](hardware/d1/reports/firmware.json) (`rf_backend`) |
+| Testes automáticos | No CI: teste nativo em C++ da lógica de PTT, sintonia e debounce (com UBSan), 4 testes Python dos contratos de hardware e build das duas variantes de OLED | [`tests/`](tests), [`ci.yml`](.github/workflows/ci.yml) |
+| Hardware D1 | Esquemas e oito placas KiCad com ERC/DRC sem erros, filtros simulados em ngspice, gabinete em STEP/STL | [Guia D1](hardware/d1/README.md) |
+| Bancada | Sem ensaio: potência, sensibilidade, emissões e temperatura não foram medidas | [Guia D1](hardware/d1/README.md) |
+
+## Como funciona hoje
+
+![Diagrama: botões e console USB entram na lógica de controle do ESP32-S3, que atualiza o display OLED e o console serial e mantém as saídas de RF em nível seguro. Os caminhos HF, VHF e UHF aparecem tracejados: projetados no hardware, sem driver no firmware.](docs/funcionamento.svg)
+
+O firmware lê os botões e os comandos do console, ajusta banda e frequência dentro
+de seis perfis e mostra o resultado no OLED e na serial. Nenhum backend de RF
+informa prontidão, então o rádio fica em `PREVIEW - NO RF` e o PTT leva a
+`TX BLOQUEADO`. O diagrama de blocos do hardware completo está em
+[Arquitetura](#arquitetura).
 
 ## Abrir o projeto
 
